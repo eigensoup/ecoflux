@@ -1,0 +1,4 @@
+/target
+*.tif
+!crates/*/tests/data/*.tif
+.DS_Store

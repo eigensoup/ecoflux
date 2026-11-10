@@ -1,0 +1,17 @@
+[package]
+name = "ecoflux-cli"
+description = "Command-line interface to ecoflux: landscape connectivity on the GPU"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ecoflux"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1.0.104"
+clap = { version = "4.6.7", features = ["derive"] }
+ecoflux = { version = "0.1.0", path = "../ecoflux" }

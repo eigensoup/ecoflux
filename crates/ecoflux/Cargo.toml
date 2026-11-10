@@ -1,0 +1,21 @@
+[package]
+name = "ecoflux"
+description = "Landscape connectivity as current in a killed electrical network, solved on the GPU"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+keywords = ["ecology", "connectivity", "circuit", "gpu", "metal"]
+categories = ["science", "science::geo"]
+
+[dependencies]
+rayon = "1.12.0"
+thiserror = "2.0.21"
+tiff = "0.11.3"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6.5"
+objc2-foundation = "0.3.2"
+objc2-metal = "0.3.2"
+
