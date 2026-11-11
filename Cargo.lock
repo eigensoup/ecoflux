@@ -266,6 +266,7 @@ dependencies = [
  "anyhow",
  "clap",
  "ecoflux",
+ "libc",
  "md-5",
  "serde",
  "sha2",

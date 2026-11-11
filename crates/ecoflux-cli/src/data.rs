@@ -45,7 +45,7 @@ pub fn have(dir: &Path, e: &Entry) -> Have {
     }
 }
 
-fn dataset_status(cfg: &Config, d: &Dataset) -> &'static str {
+pub(crate) fn dataset_status(cfg: &Config, d: &Dataset) -> &'static str {
     let dir = cfg.dir(d);
     if d.files.is_empty() {
         let nonempty = fs::read_dir(&dir).map(|mut r| r.next().is_some()).unwrap_or(false);
@@ -152,6 +152,18 @@ impl State {
     }
 }
 
+/// SHA-256 of every file under `dir` recorded by the last verify, fetch or adopt, keyed by path
+/// relative to the data root.
+pub(crate) fn recorded_hashes(cfg: &Config, dir: &Path) -> Result<BTreeMap<String, String>> {
+    let prefix = key(cfg, dir);
+    Ok(State::load(cfg)?
+        .files
+        .into_iter()
+        .filter(|(k, _)| Path::new(k).starts_with(&prefix))
+        .map(|(k, h)| (k, h.sha256))
+        .collect())
+}
+
 fn stamp(path: &Path) -> Result<(u64, i64)> {
     let m = fs::metadata(path).with_context(|| format!("reading {}", path.display()))?;
     let mtime = m.modified()?.duration_since(UNIX_EPOCH).map(|d| d.as_nanos() as i64).unwrap_or(0);
@@ -163,7 +175,7 @@ fn hex(bytes: &[u8]) -> String {
 }
 
 /// SHA-256 (and optionally MD5) of a file, streamed in 4 MiB blocks.
-fn hash_file(path: &Path, want_md5: bool) -> Result<(String, Option<String>)> {
+pub(crate) fn hash_file(path: &Path, want_md5: bool) -> Result<(String, Option<String>)> {
     let mut f = File::open(path).with_context(|| format!("opening {}", path.display()))?;
     let mut sha = Sha256::new();
     let mut md5 = want_md5.then(Md5::new);

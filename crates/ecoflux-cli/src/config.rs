@@ -24,6 +24,11 @@ maps_dir = "maps"
 # Parallel downloads.
 jobs = 4
 
+# Experiments: the checkout holding experiments.toml ($ECOFLUX_EXPERIMENTS overrides), and where
+# runs are recorded.
+# experiments_dir = "~/Projects/ecoflux-experiments"
+runs_dir = "runs"
+
 # Extra datasets, or replacements for built-in ones (same name). Run `ecoflux data list` to see
 # the built-in catalog. Example:
 #
@@ -45,6 +50,8 @@ struct File {
     data_root: Option<String>,
     maps_dir: Option<String>,
     jobs: Option<usize>,
+    experiments_dir: Option<String>,
+    runs_dir: Option<String>,
     #[serde(default)]
     dataset: Vec<Dataset>,
 }
@@ -94,6 +101,9 @@ pub struct Config {
     pub data_root: PathBuf,
     pub maps_dir: PathBuf,
     pub jobs: usize,
+    /// Checkout of the experiments repo (holds `experiments.toml`).
+    pub experiments_dir: Option<PathBuf>,
+    pub runs_dir: PathBuf,
     pub datasets: Vec<Dataset>,
 }
 
@@ -113,6 +123,11 @@ impl Config {
         let data_root = expand(&root_text)?;
         ensure!(data_root.is_absolute(), "data_root must be absolute (or start with ~): {root_text}");
         let maps_dir = data_root.join(expand(file.maps_dir.as_deref().unwrap_or("maps"))?);
+        let runs_dir = data_root.join(expand(file.runs_dir.as_deref().unwrap_or("runs"))?);
+        let experiments_dir = match std::env::var("ECOFLUX_EXPERIMENTS").ok().or(file.experiments_dir) {
+            Some(e) => Some(expand(&e)?),
+            None => None,
+        };
 
         let mut datasets = toml::from_str::<File>(CATALOG).expect("built-in catalog parses").dataset;
         for d in file.dataset {
@@ -129,7 +144,16 @@ impl Config {
                 }
             }
         }
-        Ok(Config { path, loaded, data_root, maps_dir, jobs: file.jobs.unwrap_or(4).max(1), datasets })
+        Ok(Config {
+            path,
+            loaded,
+            data_root,
+            maps_dir,
+            jobs: file.jobs.unwrap_or(4).max(1),
+            experiments_dir,
+            runs_dir,
+            datasets,
+        })
     }
 
     pub fn dataset(&self, name: &str) -> Result<&Dataset> {

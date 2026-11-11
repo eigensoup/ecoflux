@@ -109,6 +109,30 @@ The built-in catalog is [`crates/ecoflux-cli/src/catalog.toml`](crates/ecoflux-c
 respected, and `$ECOFLUX_DATA` overrides the data root), where you can move the data root or the maps
 directory and add or replace datasets.
 
+## Experiments
+
+`ecoflux exp` runs the scripts of a separate experiments checkout (`experiments_dir` in the config,
+holding `experiments.toml`) as recorded runs under `<data_root>/runs/<experiment>/<id>/`. Each run
+gets:
+
+- `run.toml`: the resolved command lines, git commit, any uncommitted diff, input checksums and
+  the `uv.lock` hash;
+- `status.toml`: its live state;
+- `log.txt`: everything the steps printed;
+- `out/`: the results;
+- `outputs.toml`: hashes of the results.
+
+```sh
+efx exp list                          # registered experiments and parameters
+efx exp run bbs-periods --set species=stejay -f
+efx exp runs                          # state, step i/n, duration, progress of every run
+efx exp show                          # latest run: record, progress, newest outputs, log tail
+efx exp log -f <run>   efx exp stop <run>   efx exp verify <run>   efx exp rerun <run>
+```
+
+Runs are detached into their own session, so they survive the terminal closing. Each step can
+have a timeout, and a stop request interrupts the current step.
+
 As a library:
 
 ```rust

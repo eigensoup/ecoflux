@@ -2,6 +2,7 @@
 
 mod config;
 mod data;
+mod exp;
 mod maps;
 
 use std::path::{Path, PathBuf};
@@ -43,9 +44,87 @@ enum Command {
     /// Saved maps (solver outputs) in the maps directory.
     #[command(subcommand)]
     Maps(MapsCommand),
+    /// Experiments: run registered scripts as recorded runs, watch progress, vet outputs.
+    #[command(subcommand)]
+    Exp(ExpCommand),
     /// The config file.
     #[command(subcommand)]
     Config(ConfigCommand),
+}
+
+#[derive(Subcommand)]
+enum ExpCommand {
+    /// Registered experiments, their parameters and last run.
+    List,
+    /// Start a run (detached; it survives the terminal). RUN can be an experiment or a script path.
+    Run {
+        /// Experiment name, or a script such as scripts/exp_foo.py for an ad hoc run.
+        name: String,
+        /// Override a parameter: --set species=pilwoo,stejay (repeatable).
+        #[arg(long = "set", value_name = "KEY=VALUE")]
+        set: Vec<String>,
+        /// Follow the log until the run ends (Ctrl-C stops following, not the run).
+        #[arg(long, short)]
+        follow: bool,
+        /// Niceness of the steps [default: from experiments.toml].
+        #[arg(long)]
+        nice: Option<i32>,
+        /// Per-step time limit, e.g. 40m or 2h [default: from experiments.toml].
+        #[arg(long)]
+        timeout: Option<String>,
+        /// Free-text note stored with the run.
+        #[arg(long)]
+        note: Option<String>,
+        /// Run even if an input dataset is incomplete.
+        #[arg(long)]
+        force: bool,
+        /// Print the resolved steps without running them.
+        #[arg(long, short = 'n')]
+        dry_run: bool,
+        /// Extra arguments appended to every step (placeholders allowed).
+        #[arg(last = true)]
+        extra: Vec<String>,
+    },
+    /// Recorded runs, newest last.
+    Runs {
+        /// Only this experiment.
+        experiment: Option<String>,
+        #[arg(long, short = 'n', default_value_t = 30)]
+        limit: usize,
+    },
+    /// A run's record, progress, newest outputs and log tail. RUN: latest, <experiment>, <experiment>/<id>, or an id prefix.
+    Show {
+        #[arg(default_value = "latest")]
+        run: String,
+        /// Log lines to show.
+        #[arg(long, short = 'n', default_value_t = 15)]
+        lines: usize,
+    },
+    /// Print a run's log.
+    Log {
+        #[arg(default_value = "latest")]
+        run: String,
+        /// Keep printing until the run ends.
+        #[arg(long, short)]
+        follow: bool,
+    },
+    /// Ask a run to stop (SIGINT to the current step, SIGKILL after a minute).
+    Stop { run: String },
+    /// Recheck a finished run's outputs against outputs.toml.
+    Verify {
+        #[arg(default_value = "latest")]
+        run: String,
+    },
+    /// Start a new run with the same experiment, parameters and options.
+    Rerun {
+        run: String,
+        #[arg(long, short)]
+        follow: bool,
+    },
+    /// Print the runs directory, or a run's directory.
+    Path { run: Option<String> },
+    #[command(hide = true)]
+    Supervise { run_dir: PathBuf },
 }
 
 #[derive(Subcommand)]
@@ -212,6 +291,23 @@ fn run(cli: Cli) -> Result<()> {
                 }
             }
         }
+        Command::Exp(c) => {
+            let cfg = cfg()?;
+            match c {
+                ExpCommand::List => exp::list(&cfg),
+                ExpCommand::Run { name, set, follow, nice, timeout, note, force, dry_run, extra } => {
+                    exp::run(&cfg, exp::RunArgs { name, set, extra, follow, nice, timeout, note, force, dry_run })
+                }
+                ExpCommand::Runs { experiment, limit } => exp::runs(&cfg, experiment.as_deref(), limit),
+                ExpCommand::Show { run, lines } => exp::show(&cfg, &run, lines),
+                ExpCommand::Log { run, follow } => exp::log(&cfg, &run, follow),
+                ExpCommand::Stop { run } => exp::stop(&cfg, &run),
+                ExpCommand::Verify { run } => exp::verify(&cfg, &run),
+                ExpCommand::Rerun { run, follow } => exp::rerun(&cfg, &run, follow),
+                ExpCommand::Path { run } => exp::path(&cfg, run.as_deref()),
+                ExpCommand::Supervise { run_dir } => exp::supervise(&run_dir),
+            }
+        }
         Command::Config(c) => {
             let cfg = cfg()?;
             match c {
@@ -231,6 +327,14 @@ fn run(cli: Cli) -> Result<()> {
                     println!("data_root: {}", cfg.data_root.display());
                     println!("maps_dir:  {}", cfg.maps_dir.display());
                     println!("jobs:      {}", cfg.jobs);
+                    println!(
+                        "experiments_dir: {}",
+                        cfg.experiments_dir
+                            .as_ref()
+                            .map(|p| p.display().to_string())
+                            .unwrap_or_else(|| "(not set)".into())
+                    );
+                    println!("runs_dir:  {}", cfg.runs_dir.display());
                     println!(
                         "datasets:  {}",
                         cfg.datasets.iter().map(|d| d.name.as_str()).collect::<Vec<_>>().join(", ")
