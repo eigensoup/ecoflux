@@ -5,6 +5,17 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `efx`: a short alias for the `ecoflux` binary, installed alongside it.
+- Config file (`~/.config/ecoflux/config.toml`, or `$XDG_CONFIG_HOME`, `$ECOFLUX_CONFIG`; `$ECOFLUX_DATA`
+  overrides the data root): `ecoflux config init|show|path`.
+- Dataset catalog and `ecoflux data list|fetch|verify|adopt|path|inventory`: streamed, resumable,
+  checksummed downloads (IUCN habitat, TIGER states, BBS, BBS route paths); manual entries for the
+  EcoScape reproduction archive and eBird; `adopt` moves an existing copy into the data root instead of
+  downloading it again, leaving symlinks at the old paths.
+- `ecoflux solve` saves to `<maps_dir>/<name>.tif` when `-o` is omitted, with a `.toml` sidecar of the
+  inputs and parameters; `ecoflux maps list|path`.
+
 ## [0.1.0] - 2026-11-10
 
 ### Added
