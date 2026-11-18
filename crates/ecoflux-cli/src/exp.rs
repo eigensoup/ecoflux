@@ -87,6 +87,8 @@ struct Spec {
     /// Datasets used without a `{data:...}` placeholder (found next to another one, say).
     #[serde(default)]
     inputs: Vec<String>,
+    /// Niceness of this experiment's steps, overriding `[defaults] nice` (e.g. 0 for timing runs).
+    nice: Option<i32>,
 }
 
 #[derive(Deserialize, Clone)]
@@ -535,7 +537,7 @@ fn start(cfg: &Config, a: RunArgs, rerun_of: Option<String>) -> Result<()> {
     }
     let timeout = a.timeout.as_deref().or(spec.timeout.as_deref()).map(parse_duration).transpose()?;
     let cooldown = spec.cooldown.as_deref().map(parse_duration).transpose()?.unwrap_or(0);
-    let nice = a.nice.unwrap_or(reg.defaults.nice);
+    let nice = a.nice.or(spec.nice).unwrap_or(reg.defaults.nice);
 
     if a.dry_run {
         println!("{} ({} step{})", spec.name, plan.steps.len(), if plan.steps.len() == 1 { "" } else { "s" });
