@@ -12,7 +12,7 @@ use anyhow::{Context, Result, bail, ensure};
 use clap::{Args, Parser, Subcommand};
 use config::Config;
 use ecoflux::geotiff::{self, Data, Raster};
-use ecoflux::{Backend, Landscape, SolveOptions, permeability_from_table};
+use ecoflux::{Backend, Landscape, SolveOptions, TileSolver, permeability_from_table};
 
 #[derive(Parser)]
 #[command(
@@ -227,6 +227,23 @@ struct SolveArgs {
     /// Map name in the maps directory [default: from the habitat path and parameters].
     #[arg(long, conflicts_with = "output")]
     name: Option<String>,
+    /// Also write the distinct-visitor score (expected number of other sources whose walker
+    /// reaches each pixel) next to the output: `.distinct.tif`, its certified bounds
+    /// `.distinct-lower.tif` and `.distinct-upper.tif`, and `.self-visits.tif`.
+    #[arg(long)]
+    distinct: bool,
+    /// Initial tile halo for --distinct, in pixels [default: from --gap-tol and the dispersal distance].
+    #[arg(long, requires = "distinct")]
+    halo: Option<usize>,
+    /// Target relative gap between the certified bounds for --distinct. Looser is faster.
+    #[arg(long, default_value_t = 1e-2, requires = "distinct")]
+    gap_tol: f64,
+    /// Compute --distinct only on habitat pixels (zero elsewhere).
+    #[arg(long, requires = "distinct")]
+    habitat_only: bool,
+    /// Tile solver for --distinct: nd (nested dissection) or band.
+    #[arg(long, default_value = "nd", requires = "distinct", value_parser = ["nd", "band"])]
+    tile_solver: String,
 }
 
 #[derive(Args)]
@@ -426,8 +443,41 @@ fn solve(a: SolveArgs, cfg: &Config) -> Result<()> {
     if let Some(dir) = output.parent().filter(|d| !d.as_os_str().is_empty()) {
         std::fs::create_dir_all(dir).with_context(|| format!("creating {}", dir.display()))?;
     }
-    geotiff::write(&output, land.rows, land.cols, &Data::F32(sol.visits), &hab.georef)
+    geotiff::write(&output, land.rows, land.cols, &Data::F32(sol.visits.clone()), &hab.georef)
         .with_context(|| format!("writing {}", output.display()))?;
+    let mut distinct_secs = 0.0;
+    if a.distinct {
+        let td = Instant::now();
+        let solver = if a.tile_solver == "band" { TileSolver::Band } else { TileSolver::NestedDissection };
+        let dopts = ecoflux::DistinctOptions {
+            halo: a.halo,
+            tolerance: a.gap_tol,
+            habitat_only: a.habitat_only,
+            solver,
+            ..Default::default()
+        };
+        let d = ecoflux::Distinct::compute(&land, &opts, &dopts, sol.clone())?;
+        let b = &d.bounds;
+        let (tiles, skipped, widened, gap) = (b.tiles, b.skipped, b.widened, b.max_relative_gap);
+        let stem = output.with_extension("");
+        for (suffix, data) in [
+            ("distinct", d.distinct),
+            ("distinct-lower", d.distinct_lower),
+            ("distinct-upper", d.distinct_upper),
+            ("self-visits", d.self_visits),
+        ] {
+            let path = PathBuf::from(format!("{}.{suffix}.tif", stem.display()));
+            geotiff::write(&path, land.rows, land.cols, &Data::F32(data), &hab.georef)
+                .with_context(|| format!("writing {}", path.display()))?;
+            eprintln!("wrote {}", path.display());
+        }
+        eprintln!(
+            "distinct visitors: {tiles} tiles ({skipped} skipped, {widened} widened), max relative gap {gap:.1e}{}, {:.2} s",
+            if gap > a.gap_tol { " (above --gap-tol: raise --halo)" } else { "" },
+            td.elapsed().as_secs_f64()
+        );
+        distinct_secs = td.elapsed().as_secs_f64();
+    }
     maps::write_sidecar(
         &output,
         &maps::Meta {
@@ -458,7 +508,7 @@ fn solve(a: SolveArgs, cfg: &Config) -> Result<()> {
         if sol.converged { "" } else { " (NOT CONVERGED)" },
         (t1 - t0).as_secs_f64(),
         (t2 - t1).as_secs_f64(),
-        t2.elapsed().as_secs_f64()
+        t2.elapsed().as_secs_f64() - distinct_secs
     );
     ensure!(sol.converged, "did not converge in {} iterations; raise --max-iter", a.max_iter);
     Ok(())
