@@ -20,11 +20,15 @@
 //! GPUs; macOS only). [`Backend::Auto`] picks Metal when a device is present.
 
 pub mod cpu;
+pub mod distinct;
 pub mod geotiff;
 #[cfg(target_os = "macos")]
 pub mod metal;
 pub mod model;
 
+pub use distinct::{
+    DiagonalBounds, Distinct, DistinctOptions, TileSolver, default_halo, diagonal_bounds, diagonal_bounds_on, distinct,
+};
 pub use model::{Landscape, Solution, SolveOptions, permeability_from_table};
 
 /// Errors from ecoflux.
