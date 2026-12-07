@@ -36,7 +36,15 @@ tends to EcoScape's best-path model.
 
 ## Install
 
-Download a binary for your platform from the
+With [uv](https://docs.astral.sh/uv/) (macOS on Apple silicon or Intel, Linux x86-64 or arm64):
+
+```sh
+uv tool install ecoflux-cli     # puts `ecoflux` and `efx` on your PATH
+uvx --from ecoflux-cli ecoflux devices   # or run once without installing
+```
+
+The PyPI package is `ecoflux-cli` because `ecoflux` there is an unrelated project. Or download a
+binary for your platform from the
 [releases](https://github.com/eigensoup/ecoflux/releases) page:
 
 - macOS on Apple silicon
