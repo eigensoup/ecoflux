@@ -2,6 +2,7 @@
 
 mod config;
 mod data;
+mod env;
 mod exp;
 mod maps;
 
@@ -47,6 +48,9 @@ enum Command {
     /// Experiments: run registered scripts as recorded runs, watch progress, vet outputs.
     #[command(subcommand)]
     Exp(ExpCommand),
+    /// Baseline tools the experiments compare against (EcoScape, Omniscape): list, set up.
+    #[command(subcommand)]
+    Env(EnvCommand),
     /// The config file.
     #[command(subcommand)]
     Config(ConfigCommand),
@@ -125,6 +129,20 @@ enum ExpCommand {
     Path { run: Option<String> },
     #[command(hide = true)]
     Supervise { run_dir: PathBuf },
+}
+
+#[derive(Subcommand)]
+enum EnvCommand {
+    /// Environments in the experiments checkout (envs/*/setup.sh) and whether each is set up.
+    List,
+    /// Build environments in place by running their setup.sh; reruns rebuild.
+    Setup {
+        /// Environments to set up, e.g. ecoscape omniscape.
+        names: Vec<String>,
+        /// Set up every environment.
+        #[arg(long, conflicts_with = "names")]
+        all: bool,
+    },
 }
 
 #[derive(Subcommand)]
@@ -323,6 +341,13 @@ fn run(cli: Cli) -> Result<()> {
                 ExpCommand::Rerun { run, follow } => exp::rerun(&cfg, &run, follow),
                 ExpCommand::Path { run } => exp::path(&cfg, run.as_deref()),
                 ExpCommand::Supervise { run_dir } => exp::supervise(&run_dir),
+            }
+        }
+        Command::Env(c) => {
+            let cfg = cfg()?;
+            match c {
+                EnvCommand::List => env::list(&cfg),
+                EnvCommand::Setup { names, all } => env::setup(&cfg, &names, all),
             }
         }
         Command::Config(c) => {
