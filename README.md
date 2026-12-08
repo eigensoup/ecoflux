@@ -36,7 +36,15 @@ tends to EcoScape's best-path model.
 
 ## Install
 
-Download a binary for your platform from the
+With [uv](https://docs.astral.sh/uv/) (macOS on Apple silicon or Intel, Linux x86-64 or arm64):
+
+```sh
+uv tool install ecoflux-cli     # puts `ecoflux` and `efx` on your PATH
+uvx --from ecoflux-cli ecoflux devices   # or run once without installing
+```
+
+The PyPI package is `ecoflux-cli` because `ecoflux` there is an unrelated project. Or download a
+binary for your platform from the
 [releases](https://github.com/eigensoup/ecoflux/releases) page:
 
 - macOS on Apple silicon
@@ -62,6 +70,10 @@ ecoflux solve --habitat habitat.tif --permeability p.tif --dispersal 5.5 -o visi
 ecoflux solve --habitat habitat.tif --terrain terrain.tif --table transmission.csv \
     --theta 0.25 --dispersal 5.5 -o visits.tif
 
+# Without -o, the map is saved in the maps directory with a .toml sidecar of its parameters
+ecoflux solve --habitat habitat.tif --permeability p.tif --dispersal 5.5 --name my-map
+ecoflux maps list
+
 # Describe a raster, or time the solver
 ecoflux info visits.tif
 ecoflux bench --size 8192 --dispersal 5
@@ -69,6 +81,65 @@ ecoflux bench --size 8192 --dispersal 5
 
 All inputs must be on one grid. The output is float32, on the same grid and with the same
 georeferencing.
+
+`efx` is installed alongside `ecoflux` as a short name for the same program.
+
+## Data
+
+`ecoflux data` manages the input datasets under one data root (default `~/Data/ecoflux-data`):
+
+```
+~/Data/ecoflux-data/
+  sources/<dataset>/   downloaded or placed by hand, one directory per dataset
+  derived/             intermediate products of other projects
+  maps/                ecoflux solve outputs, each with a .toml sidecar
+  .ecoflux/state.toml  checksum cache
+```
+
+```sh
+efx data list                 # status and size of every dataset
+efx data fetch bbs tiger-states
+efx data fetch --all -j 4     # skips what is already there
+efx data verify               # published checksums; pins one for files that have none
+efx data adopt ~/old/data -n  # dry run: what an existing copy would contribute
+efx data adopt ~/old/data     # move it in (same filesystem), leaving symlinks behind
+efx data inventory            # everything under the root, including uncatalogued items
+ls "$(efx data path bbs)"
+```
+
+Downloads stream to `<file>.part`, resume with HTTP range requests where the server allows them,
+retry transient failures, and are checked against the catalog's size and MD5/SHA-256 before they are
+renamed into place. Zip archives are unpacked atomically. Datasets that cannot be downloaded (eBird,
+which needs a data request, and the EcoScape reproduction archive) are listed with instructions.
+
+The built-in catalog is [`crates/ecoflux-cli/src/catalog.toml`](crates/ecoflux-cli/src/catalog.toml).
+`efx config init` writes `~/.config/ecoflux/config.toml` (`$XDG_CONFIG_HOME` and `$ECOFLUX_CONFIG` are
+respected, and `$ECOFLUX_DATA` overrides the data root), where you can move the data root or the maps
+directory and add or replace datasets.
+
+## Experiments
+
+`ecoflux exp` runs the scripts of a separate experiments checkout (`experiments_dir` in the config,
+holding `experiments.toml`) as recorded runs under `<data_root>/runs/<experiment>/<id>/`. Each run
+gets:
+
+- `run.toml`: the resolved command lines, git commit, any uncommitted diff, input checksums and
+  the `uv.lock` hash;
+- `status.toml`: its live state;
+- `log.txt`: everything the steps printed;
+- `out/`: the results;
+- `outputs.toml`: hashes of the results.
+
+```sh
+efx exp list                          # registered experiments and parameters
+efx exp run bbs-periods --set species=stejay -f
+efx exp runs                          # state, step i/n, duration, progress of every run
+efx exp show                          # latest run: record, progress, newest outputs, log tail
+efx exp log -f <run>   efx exp stop <run>   efx exp verify <run>   efx exp rerun <run>
+```
+
+Runs are detached into their own session, so they survive the terminal closing. Each step can
+have a timeout, and a stop request interrupts the current step.
 
 As a library:
 

@@ -1,0 +1,128 @@
+# Built-in dataset catalog. A user config can add datasets or replace one by reusing its name.
+#
+# Each [[dataset]] lives in `<data_root>/<dir>`. Each [[dataset.file]] is one path in it:
+#   path      relative to the dataset directory (a file, or a directory when nothing else is given)
+#   url       where to download it (absent: the dataset must be placed by hand, see `manual`)
+#   size, md5, sha256   checked after download and by `ecoflux data verify`
+#   unzip     extract the zip into this directory (relative to the dataset; "." for the dataset itself)
+#   keep      keep the archive after extracting (default true)
+#   provides  paths the archive yields; when they all exist the archive itself may be absent
+#   adopt     other path suffixes to look for when adopting an existing directory
+# A dataset with no files counts as present when its directory is not empty.
+#
+# Datasets are adopted in this order, so the shared inputs come before the archive that also holds them.
+
+[[dataset]]
+name = "iucn-habitat"
+description = "IUCN level-2 habitat classification, composite, ~100 m (Jung et al. 2020, v004)"
+dir = "sources/iucn-habitat"
+homepage = "https://zenodo.org/records/4058819"
+license = "CC-BY-4.0"
+
+[[dataset.file]]
+path = "iucn_habitatclassification_composite_lvl2_ver004.zip"
+url = "https://zenodo.org/api/records/4058819/files/iucn_habitatclassification_composite_lvl2_ver004.zip/content"
+size = 2454999319
+md5 = "d9bad21c2c9e80814f59a6e57d934fa9"
+unzip = "."
+keep = false
+provides = ["iucn_habitatclassification_composite_lvl2_ver004.tif"]
+
+[[dataset]]
+name = "tiger-states"
+description = "US Census TIGER/Line 2023 state boundaries"
+dir = "sources/tiger-2023"
+homepage = "https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2023.html"
+license = "Public domain"
+
+[[dataset.file]]
+path = "tl_2023_us_state.zip"
+url = "https://www2.census.gov/geo/tiger/TIGER2023/STATE/tl_2023_us_state.zip"
+size = 9947818
+unzip = "tl_2023_us_state"
+provides = ["tl_2023_us_state"]
+
+[[dataset]]
+name = "bbs"
+description = "North American Breeding Bird Survey, 2026 release (1966-2025)"
+dir = "sources/bbs-2026"
+homepage = "https://www.sciencebase.gov/catalog/item/6a0b0b0ab66b0188da36aedd"
+license = "Public domain (USGS)"
+
+[[dataset.file]]
+path = "Routes.csv"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__85%2Ff3%2F30%2F85f33018ad86e77e43031f08e198e53d73532eb8"
+size = 392008
+md5 = "5fd8404fd91eb6cdbc3577542ea99380"
+
+[[dataset.file]]
+path = "Weather.csv"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__99%2F9b%2Faa%2F999baa5fdb09c96980a32e4d599892ae563b28c8"
+size = 14126685
+md5 = "8ba88dec90dd4b9df03bb2200c750bd6"
+
+[[dataset.file]]
+path = "SpeciesList.csv"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__67%2F26%2F5b%2F67265bbc0d9312830188fb7e683ed344f19f5452"
+size = 73748
+md5 = "ae778053cf2db6013f9a24d4e91cae98"
+
+[[dataset.file]]
+path = "RunType.pdf"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__0e%2F8b%2Fd2%2F0e8bd2f94c785169dfee350d0a80b2ccbc1af0d4"
+size = 633225
+md5 = "b250e95163d4168180467c7e9057c0a7"
+
+[[dataset.file]]
+path = "50-StopData.zip"
+url = "https://www.sciencebase.gov/catalog/file/get/6a0b0b0ab66b0188da36aedd?f=__disk__5b%2F8f%2F57%2F5b8f5740e0f92c49ed2679cef4605399c7ca0b87"
+size = 68998320
+md5 = "af3a5533a78a386760540f70d80cb240"
+unzip = "stops"
+provides = ["stops/50-StopData"]
+
+[[dataset]]
+name = "bbs-routes"
+description = "BBS route paths for the lower 48 states, 1966-1998 (National Atlas, via Stanford EarthWorks)"
+dir = "sources/bbs-routes-1999"
+homepage = "https://purl.stanford.edu/vy474dv5024"
+license = "Public domain"
+
+[[dataset.file]]
+# Stanford builds this zip on request, so it has no fixed checksum.
+path = "routes.zip"
+url = "https://stacks.stanford.edu/object/vy474dv5024"
+unzip = "."
+adopt = ["routes_1999/routes.zip"]
+provides = [
+    "bbsrtsl020.shp", "bbsrtsl020.shx", "bbsrtsl020.dbf", "bbsrtsl020.prj", "bbsrtsl020.shp.xml",
+    "bbsrtsl020-iso19139.xml", "bbsrtsl020-iso19110.xml", "bbsrtsl020.fgb", "bbsrtsl020.pmtiles",
+    "bbsrtsl020.jp2",
+]
+
+[[dataset]]
+name = "ecoscape-reproduction"
+description = "EcoScape paper reproduction archive: notebooks, scripts and data (US-Conform layers, Omniscape runs)"
+dir = "sources/ecoscape-reproduction"
+homepage = "https://ecoscape-earth.github.io"
+manual = "Not publicly hosted: obtain EcoScapeReproduction.tar from the EcoScape authors, put it in this directory and unpack it (tar xf, then 7z x data.7z -oextracted)."
+
+[[dataset.file]]
+path = "EcoScapeReproduction.tar"
+size = 7019612160
+sha256 = "4e8a05c6e118e9a5f0d726e0dbfa1f72b1b0a8b923c6085dfbf6586f2d2ebaaa"
+provides = ["data.7z", "README.md", "create_archive.sh", "Notebooks", "Scripts", "packages", "ebird_data", "results"]
+
+[[dataset.file]]
+path = "data.7z"
+size = 6967981559
+sha256 = "f30e03ef7e01958624da66ff3f9fdee6fc72412d6167985a031dd34ddaad94ef"
+provides = ["extracted/data"]
+
+[[dataset]]
+name = "ebird-ebd"
+description = "eBird Basic Dataset and sampling event data"
+dir = "sources/ebird-ebd"
+homepage = "https://science.ebird.org/en/use-ebird-data/download-ebird-data-products"
+license = "eBird data terms of use (no redistribution)"
+manual = "Needs an eBird data request: download ebd_rel*.txt.gz and ebd_sampling_rel*.txt.gz into this directory."
