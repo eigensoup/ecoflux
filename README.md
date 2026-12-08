@@ -1,3 +1,5 @@
+<p align="center"><img src="https://raw.githubusercontent.com/eigensoup/ecoflux/main/assets/logo.png" width="260" alt="ecoflux logo: a teal-to-green landscape with a path between two points"></p>
+
 # ecoflux
 
 Landscape connectivity as current in a killed electrical network, solved on the GPU.
