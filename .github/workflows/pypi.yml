@@ -3,11 +3,13 @@ name: PyPI
 # On a release tag (scripts/release.sh pushes vX.Y.Z), build wheels holding the `ecoflux` and
 # `efx` binaries and upload them as `ecoflux-cli`, so `uv tool install ecoflux-cli` needs no Rust.
 # Uses PyPI trusted publishing: the PyPI project must list this repo, workflow `pypi.yml` and
-# environment `pypi` as a trusted publisher. Run it by hand (workflow_dispatch) to build without
-# uploading.
+# environment `pypi` as a trusted publisher. Pull requests that touch the packaging, and manual
+# runs (workflow_dispatch), build the wheels without uploading.
 on:
   push:
     tags: ["v*"]
+  pull_request:
+    paths: ["pyproject.toml", ".github/workflows/pypi.yml", "Cargo.lock"]
   workflow_dispatch:
 
 jobs:
