@@ -5,6 +5,8 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-07
+
 ### Added
 - `ecoflux env list|setup`: set up the baseline tools the experiments compare against (EcoScape,
   Omniscape) by running `envs/<name>/setup.sh` from the experiments checkout.
