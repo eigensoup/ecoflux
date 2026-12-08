@@ -1,0 +1,36 @@
+# Python packaging for the ecoflux command-line tools (`ecoflux` and its alias `efx`).
+# The wheel holds only the compiled binaries; there is no Python module. Install with
+#   uv tool install ecoflux-cli
+# The version comes from the workspace Cargo.toml (scripts/release.sh bumps it).
+
+[build-system]
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
+
+[project]
+# "ecoflux" on PyPI belongs to an unrelated project.
+name = "ecoflux-cli"
+dynamic = ["version"]
+description = "Landscape connectivity as current in a killed electrical network, solved on the GPU"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+keywords = ["ecology", "connectivity", "circuit", "gpu", "metal"]
+classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: GIS",
+]
+
+[project.urls]
+Repository = "https://github.com/eigensoup/ecoflux"
+Changelog = "https://github.com/eigensoup/ecoflux/blob/main/CHANGELOG.md"
+
+[tool.maturin]
+bindings = "bin"
+manifest-path = "crates/ecoflux-cli/Cargo.toml"
+strip = true

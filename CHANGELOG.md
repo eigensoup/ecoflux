@@ -6,6 +6,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
+- `ecoflux env list|setup`: set up the baseline tools the experiments compare against (EcoScape,
+  Omniscape) by running `envs/<name>/setup.sh` from the experiments checkout.
+- PyPI package `ecoflux-cli` (maturin wheels holding both binaries): `uv tool install ecoflux-cli`.
 - `efx`: a short alias for the `ecoflux` binary, installed alongside it.
 - Config file (`~/.config/ecoflux/config.toml`, or `$XDG_CONFIG_HOME`, `$ECOFLUX_CONFIG`; `$ECOFLUX_DATA`
   overrides the data root): `ecoflux config init|show|path`.

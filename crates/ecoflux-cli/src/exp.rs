@@ -100,7 +100,7 @@ struct Then {
     stdout: Option<String>,
 }
 
-fn repo(cfg: &Config) -> Result<PathBuf> {
+pub(crate) fn repo(cfg: &Config) -> Result<PathBuf> {
     match &cfg.experiments_dir {
         Some(d) => Ok(d.clone()),
         None => {
@@ -398,12 +398,12 @@ fn read_toml<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T> {
     toml::from_str(&text).with_context(|| format!("parsing {}", path.display()))
 }
 
-fn now() -> u64 {
+pub(crate) fn now() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0)
 }
 
 /// Local time as `YYYY-MM-DD HH:MM:SS`.
-fn local(t: u64) -> String {
+pub(crate) fn local(t: u64) -> String {
     let mut tm: libc::tm = unsafe { std::mem::zeroed() };
     let secs = t as libc::time_t;
     if unsafe { libc::localtime_r(&secs, &mut tm) }.is_null() {
