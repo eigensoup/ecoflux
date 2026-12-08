@@ -20,6 +20,9 @@ and versions follow [Semantic Versioning](https://semver.org/).
   driven by an `experiments.toml` registry (parameters, sweeps, follow-up steps, timeouts), with
   provenance (git commit and diff, input checksums, `uv.lock` hash), live status and progress, and
   output hashes. Config keys `experiments_dir` and `runs_dir`.
+- `ecoflux solve --distinct`: the distinct-visitor score (expected number of other sources whose
+  walker reaches each pixel), with certified lower and upper bounds and the self-visit raster
+  (`--halo`, `--gap-tol`, `--habitat-only`, `--tile-solver`).
 - `ecoflux solve` saves to `<maps_dir>/<name>.tif` when `-o` is omitted, with a `.toml` sidecar of the
   inputs and parameters; `ecoflux maps list|path`.
 
