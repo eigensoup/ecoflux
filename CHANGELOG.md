@@ -5,6 +5,13 @@ and versions follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `ecoflux exp init [DIR] [--tag TAG]`: get the experiments ready to run, for reproducing published
+  results. Clones the experiments repository (at a tag), installs its locked Python environment
+  (`uv sync --locked`) and sets `experiments_dir`; adopts an existing checkout instead.
+- `requires_efx` in `experiments.toml`: the efx versions a registry works with (a semver requirement);
+  `ecoflux exp` refuses to run it with any other version and says which to install.
+
 ## [0.2.0] - 2026-12-07
 
 ### Added

@@ -4,6 +4,7 @@ mod config;
 mod data;
 mod env;
 mod exp;
+mod exp_init;
 mod maps;
 
 use std::path::{Path, PathBuf};
@@ -58,6 +59,22 @@ enum Command {
 
 #[derive(Subcommand)]
 enum ExpCommand {
+    /// Get the experiments ready to run: clone them (at a tag, to reproduce a paper), install their
+    /// locked Python environment and point experiments_dir at them. Adopts an existing checkout.
+    Init {
+        /// Where to put the checkout, or an existing checkout to adopt.
+        #[arg(default_value = "ecoflux-experiments")]
+        dir: PathBuf,
+        /// Tag or branch to check out, e.g. the one a paper cites [default: the default branch].
+        #[arg(long)]
+        tag: Option<String>,
+        /// Repository to clone.
+        #[arg(long, default_value = exp_init::DEFAULT_URL)]
+        url: String,
+        /// Skip `uv sync --locked`.
+        #[arg(long)]
+        no_sync: bool,
+    },
     /// Registered experiments, their parameters and last run.
     List,
     /// Start a run (detached; it survives the terminal). RUN can be an experiment or a script path.
@@ -329,6 +346,9 @@ fn run(cli: Cli) -> Result<()> {
         Command::Exp(c) => {
             let cfg = cfg()?;
             match c {
+                ExpCommand::Init { dir, tag, url, no_sync } => {
+                    exp_init::init(&cfg, exp_init::InitArgs { dir, tag, url, no_sync })
+                }
                 ExpCommand::List => exp::list(&cfg),
                 ExpCommand::Run { name, set, follow, nice, timeout, note, force, dry_run, extra } => {
                     exp::run(&cfg, exp::RunArgs { name, set, extra, follow, nice, timeout, note, force, dry_run })

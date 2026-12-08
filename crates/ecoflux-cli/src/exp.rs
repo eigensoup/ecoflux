@@ -36,13 +36,22 @@ const DEFAULT_PYTHON: [&str; 7] = ["uv", "run", "--frozen", "--project", "{repo}
 
 #[derive(Deserialize, Default)]
 #[serde(deny_unknown_fields)]
-struct Registry {
+pub(crate) struct Registry {
+    /// efx versions this registry works with, as a semver requirement (e.g. ">=0.3, <0.4").
+    requires_efx: Option<String>,
     #[serde(default)]
     defaults: Defaults,
     #[serde(default)]
     vars: BTreeMap<String, String>,
     #[serde(default)]
     experiment: Vec<Spec>,
+}
+
+impl Registry {
+    /// Number of registered experiments.
+    pub(crate) fn len(&self) -> usize {
+        self.experiment.len()
+    }
 }
 
 #[derive(Deserialize, Default)]
@@ -109,10 +118,13 @@ pub(crate) fn repo(cfg: &Config) -> Result<PathBuf> {
     }
 }
 
-fn registry(repo: &Path) -> Result<Registry> {
+pub(crate) fn registry(repo: &Path) -> Result<Registry> {
     let p = repo.join("experiments.toml");
     let text = fs::read_to_string(&p).with_context(|| format!("reading {}", p.display()))?;
     let r: Registry = toml::from_str(&text).with_context(|| format!("parsing {}", p.display()))?;
+    if let Some(req) = &r.requires_efx {
+        check_efx(req, env!("CARGO_PKG_VERSION")).with_context(|| p.display().to_string())?;
+    }
     let mut names = BTreeSet::new();
     for e in &r.experiment {
         ensure!(names.insert(&e.name), "{}: experiment `{}` is defined twice", p.display(), e.name);
@@ -127,6 +139,19 @@ fn registry(repo: &Path) -> Result<Registry> {
         }
     }
     Ok(r)
+}
+
+/// Fails unless `version` (this efx) meets the registry's `requires_efx`.
+fn check_efx(req: &str, version: &str) -> Result<()> {
+    let r = semver::VersionReq::parse(req)
+        .with_context(|| format!("requires_efx = \"{req}\" is not a semver requirement"))?;
+    let v = semver::Version::parse(version)?;
+    ensure!(
+        r.matches(&v),
+        "these experiments need efx {req}, and this is efx {v}: uv tool install 'ecoflux-cli{}'",
+        req.replace(' ', "")
+    );
+    Ok(())
 }
 
 /// A registered experiment, or an ad hoc one for a script path (`scripts/exp_foo.py`).
@@ -457,7 +482,7 @@ fn alive(pid: Option<u32>) -> bool {
     pid.is_some_and(|p| unsafe { libc::kill(p as libc::pid_t, 0) } == 0)
 }
 
-fn git(repo: &Path, args: &[&str]) -> Option<String> {
+pub(crate) fn git(repo: &Path, args: &[&str]) -> Option<String> {
     let o = Command::new("git").arg("-C").arg(repo).args(args).output().ok()?;
     o.status.success().then(|| String::from_utf8_lossy(&o.stdout).trim_end().to_string())
 }
@@ -1186,6 +1211,15 @@ pub fn path(cfg: &Config, r: Option<&str>) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requires_efx() {
+        assert!(check_efx(">=0.3, <0.4", "0.3.2").is_ok());
+        let e = check_efx(">=0.3, <0.4", "0.4.0").unwrap_err().to_string();
+        assert!(e.contains("uv tool install 'ecoflux-cli>=0.3,<0.4'"), "{e}");
+        assert!(check_efx(">=0.3, <0.4", "0.2.0").is_err());
+        assert!(check_efx("not a version", "0.3.0").is_err());
+    }
 
     #[test]
     fn durations() {

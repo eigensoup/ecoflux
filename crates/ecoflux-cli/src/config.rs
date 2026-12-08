@@ -194,6 +194,38 @@ fn default_path() -> Result<PathBuf> {
     Ok(base.join("ecoflux").join("config.toml"))
 }
 
+/// Sets `experiments_dir` in the config file at `path`, writing the template first if there is
+/// none. Replaces an existing (or commented-out) `experiments_dir` line; otherwise inserts it before
+/// the first table, since top-level keys must come before tables.
+pub fn set_experiments_dir(path: &Path, dir: &Path) -> Result<()> {
+    let text = match std::fs::read_to_string(path) {
+        Ok(t) => t,
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => TEMPLATE.to_string(),
+        Err(e) => return Err(e).with_context(|| format!("reading {}", path.display())),
+    };
+    let quoted = dir.to_string_lossy().replace('\\', "\\\\").replace('"', "\\\"");
+    let line = format!("experiments_dir = \"{quoted}\"");
+    let is_key = |l: &str| {
+        let l = l.trim_start().trim_start_matches('#').trim_start();
+        l.strip_prefix("experiments_dir").is_some_and(|r| r.trim_start().starts_with('='))
+    };
+    let mut lines: Vec<String> = text.lines().map(String::from).collect();
+    match lines.iter().position(|l| is_key(l)) {
+        Some(i) => lines[i] = line,
+        None => {
+            let at = lines.iter().position(|l| l.trim_start().starts_with('[')).unwrap_or(lines.len());
+            lines.insert(at, line);
+        }
+    }
+    let mut out = lines.join("\n");
+    out.push('\n');
+    toml::from_str::<File>(&out).context("the edited config does not parse")?;
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, out).with_context(|| format!("writing {}", path.display()))
+}
+
 /// Expands a leading `~`.
 pub fn expand(p: &str) -> Result<PathBuf> {
     Ok(match p.strip_prefix('~') {
@@ -236,6 +268,24 @@ mod tests {
     fn template_parses() {
         let f: File = toml::from_str(TEMPLATE).unwrap();
         assert_eq!(f.data_root.as_deref(), Some(DEFAULT_DATA_ROOT));
+    }
+
+    #[test]
+    fn sets_experiments_dir() {
+        let tmp = tempfile::tempdir().unwrap();
+        let p = tmp.path().join("sub/config.toml");
+        let get = |p: &Path| toml::from_str::<File>(&std::fs::read_to_string(p).unwrap()).unwrap().experiments_dir;
+        // No file: the template, with the commented example replaced.
+        set_experiments_dir(&p, Path::new("/x/exps")).unwrap();
+        assert_eq!(get(&p).as_deref(), Some("/x/exps"));
+        // Existing key: replaced, not duplicated.
+        set_experiments_dir(&p, Path::new("/y/exps")).unwrap();
+        assert_eq!(get(&p).as_deref(), Some("/y/exps"));
+        assert_eq!(std::fs::read_to_string(&p).unwrap().matches("experiments_dir =").count(), 1);
+        // No key, with a table: inserted before the table, so it stays top level.
+        std::fs::write(&p, "jobs = 2\n\n[[dataset]]\nname = \"a\"\ndir = \"a\"\n").unwrap();
+        set_experiments_dir(&p, Path::new("/z/exps")).unwrap();
+        assert_eq!(get(&p).as_deref(), Some("/z/exps"));
     }
 
     #[test]
